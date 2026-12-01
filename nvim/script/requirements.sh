@@ -654,10 +654,22 @@ append_path_to_rc() {
 	fi
 	local line="export PATH=\"${rc_dir}:\$PATH\""
 
-	if ! grep -Fq "$rc_dir" "$rc"; then
-		echo "$line" >>"$rc"
+	# Keep this line LAST in the rc, and re-assert it on every run. nvm's node
+	# bin is prepended earlier in the rc, and npm globals (pi, ccusage,
+	# codegraph...) live in that same bin. A line left early in the file lets
+	# an nvm copy of a CLI shadow the one installed here, and breaks any tool
+	# that resolves its command through PATH (breeze's claude, MCP servers).
+	# A stale copy is removed and appended again.
+	if grep -Fqx "$line" "$rc"; then
+		local tmp
+		tmp="$(mktemp)"
+		grep -Fvx "$line" "$rc" >"$tmp" || true
+		cat "$tmp" >"$rc"
+		rm -f "$tmp"
+	else
 		echo -e "${CYAN}[INFO] Added '${rc_dir}' to PATH via ${rc}${RESET}"
 	fi
+	echo "$line" >>"$rc"
 }
 
 install_lazygit() {
