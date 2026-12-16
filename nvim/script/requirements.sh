@@ -21,10 +21,7 @@ ASSUME_YES=0
 SUDO_CHOICE=""
 
 # Default versions (as of 2026-05-19)
-DEFAULT_BAT_EXTRAS_VERSION="2024.08.24"
-DEFAULT_BAT_VERSION="0.26.1"
 DEFAULT_CLANG_TOOLS_VERSION="22.1.5"
-DEFAULT_FD_VERSION="10.4.2"
 DEFAULT_LAZYGIT_VERSION="0.61.1"
 DEFAULT_LUA_LS_VERSION="3.18.2"
 DEFAULT_NODE_LTS_VERSION="24.15.0"
@@ -56,10 +53,7 @@ INSTALL_RESULTS=()
 # Fetcher spec: "gh:owner/repo"  OR  "node-lts" (special-cased).
 # URL templates use %V for version (no leading 'v').
 SYNC_PACKAGES=(
-	"DEFAULT_BAT_EXTRAS_VERSION|gh:eth-p/bat-extras|https://github.com/eth-p/bat-extras/archive/refs/tags/v%V.tar.gz|https://github.com/eth-p/bat-extras/archive/refs/tags/v%V.tar.gz"
-	"DEFAULT_BAT_VERSION|gh:sharkdp/bat|https://github.com/sharkdp/bat/releases/download/v%V/bat-v%V-x86_64-unknown-linux-musl.tar.gz|https://github.com/sharkdp/bat/releases/download/v%V/bat-v%V-aarch64-unknown-linux-musl.tar.gz"
 	"DEFAULT_CLANG_TOOLS_VERSION|gh:llvm/llvm-project|https://github.com/llvm/llvm-project/releases/download/llvmorg-%V/LLVM-%V-Linux-X64.tar.xz|https://github.com/llvm/llvm-project/releases/download/llvmorg-%V/LLVM-%V-Linux-ARM64.tar.xz"
-	"DEFAULT_FD_VERSION|gh:sharkdp/fd|https://github.com/sharkdp/fd/releases/download/v%V/fd-v%V-x86_64-unknown-linux-musl.tar.gz|https://github.com/sharkdp/fd/releases/download/v%V/fd-v%V-aarch64-unknown-linux-musl.tar.gz"
 	"DEFAULT_LAZYGIT_VERSION|gh:jesseduffield/lazygit|https://github.com/jesseduffield/lazygit/releases/download/v%V/lazygit_%V_Linux_x86_64.tar.gz|https://github.com/jesseduffield/lazygit/releases/download/v%V/lazygit_%V_Linux_arm64.tar.gz"
 	"DEFAULT_LUA_LS_VERSION|gh:LuaLS/lua-language-server|https://github.com/LuaLS/lua-language-server/releases/download/%V/lua-language-server-%V-linux-x64.tar.gz|https://github.com/LuaLS/lua-language-server/releases/download/%V/lua-language-server-%V-linux-arm64.tar.gz"
 	"DEFAULT_NODE_LTS_VERSION|node-lts|https://nodejs.org/dist/v%V/node-v%V-linux-x64.tar.xz|https://nodejs.org/dist/v%V/node-v%V-linux-arm64.tar.xz"
@@ -87,8 +81,8 @@ show_help() {
 	echo "    --xdg-base=DIR        - (migrate only) Anchor XDG_CONFIG_HOME / DATA / STATE / CACHE"
 	echo "                            under DIR (e.g. \$WORKSPACE) and persist them in your shell rc."
 	echo "                            Useful when \$HOME has a quota."
-	echo "    --with-deps           - (migrate only) Also run install_nvim + essentials + bat/clang-tools/"
-	echo "                            clipboard-provider/fd/lazygit/lua_ls/python3-venv/pyenv before deploying the config"
+	echo "    --with-deps           - (migrate only) Also run install_nvim + essentials + clang-tools/"
+	echo "                            clipboard-provider/lazygit/lua_ls/python3-venv/pyenv before deploying the config"
 	echo "    --symlink             - Install \$XDG_CONFIG_HOME/nvim as a symlink to the in-repo nvim/ tree"
 	echo "                            instead of copying. Edits to the repo take effect immediately."
 	echo -e "    -y                    - Automatically answer 'yes' to sudo prompts\n"
@@ -114,18 +108,15 @@ show_help() {
 
 show_components() {
 	echo -e "${MAGENTA}[nvim]: Select component that you want to install (ARCH=${ARCH}):${RESET}"
-	echo -e "    1) bat"
-	echo -e "    2) bat-extras"
-	echo -e "    3) clang-tools"
-	echo -e "    4) clipboard-provider"
-	echo -e "    5) debug-tools"
-	echo -e "    6) fd"
-	echo -e "    7) lazygit"
-	echo -e "    8) lua_ls"
-	echo -e "    9) neovim"
-	echo -e "   10) nvim-config"
-	echo -e "   11) python3-venv"
-	echo -e "   12) pyenv"
+	echo -e "    1) clang-tools"
+	echo -e "    2) clipboard-provider"
+	echo -e "    3) debug-tools"
+	echo -e "    4) lazygit"
+	echo -e "    5) lua_ls"
+	echo -e "    6) neovim"
+	echo -e "    7) nvim-config"
+	echo -e "    8) python3-venv"
+	echo -e "    9) pyenv"
 }
 
 # Ask the user whether to escalate via sudo for the described action.
@@ -720,151 +711,6 @@ install_lazygit() {
 	verify_installation "Lazygit" "lazygit"
 }
 
-# Install a sharkdp/* tool (fd or bat) from the upstream GitHub release.
-# Both projects ship asymmetric tarballs with the same layout:
-#   <name>-v<version>-<triple>/<name>          (binary)
-#   <name>-v<version>-<triple>/autocomplete/   (shell completions, ignored)
-#   <name>-v<version>-<triple>/<name>.1        (man page, ignored)
-# Args: friendly name (for logs), binary name, repo, default-version var,
-#       musl triple suffix (musl is more portable than the gnu builds).
-install_sharkdp_release() {
-	local friendly="$1"
-	local binname="$2"
-	local repo="$3"
-	local default_version="$4"
-
-	if ! create_installation_path "${DEFAULT_PATH}"; then
-		return 1
-	fi
-
-	local triple=""
-	case "$ARCH" in
-	ARM64 | aarch64 | arm64) triple="aarch64-unknown-linux-musl" ;;
-	*)                       triple="x86_64-unknown-linux-musl" ;;
-	esac
-
-	local LATEST_VERSION
-	LATEST_VERSION=$(get_latest_github_release "$repo" "$default_version")
-
-	# Probe ONLY our own install location, not whatever is on PATH. Some
-	# distros ship unrelated tools under the same name — notably, the
-	# `chdir` Debian/Ubuntu package provides a Japanese file-management TUI
-	# called `fd` that ignores --version and drops the user into a curses
-	# screen. Calling `fd --version` on such a system would hang this script
-	# in an interactive prompt.
-	local installed_bin="${DEFAULT_PATH}/bin/${binname}"
-	if [ ! -x "$installed_bin" ]; then
-		echo -e "${MAGENTA}[${friendly}]: Installing '${binname}' to ${DEFAULT_PATH}/bin (ARCH=${ARCH})${RESET}"
-	else
-		local CURRENT_VERSION
-		CURRENT_VERSION=$("$installed_bin" --version 2>&1 | grep -Po '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)
-		if [ -n "$CURRENT_VERSION" ]; then
-			version_compare "$CURRENT_VERSION" "$LATEST_VERSION"
-			local cmp_result=$?
-			if [ $cmp_result -eq 0 ]; then
-				echo -e "${BLUE}[${friendly}]: ${binname} is already up-to-date (v$CURRENT_VERSION)${RESET}"
-				return 0
-			elif [ $cmp_result -eq 1 ]; then
-				echo -e "${BLUE}[${friendly}]: ${binname} is newer than latest release (v$CURRENT_VERSION > v$LATEST_VERSION)${RESET}"
-				return 0
-			else
-				echo -e "${YELLOW}[${friendly}]: ${binname} is outdated (v$CURRENT_VERSION < v$LATEST_VERSION), updating...${RESET}"
-			fi
-		fi
-	fi
-
-	local tmp
-	tmp=$(mktemp -d)
-	local pkg_dir="${binname}-v${LATEST_VERSION}-${triple}"
-	local url="https://github.com/${repo}/releases/download/v${LATEST_VERSION}/${pkg_dir}.tar.gz"
-
-	if ! fetch_cached "$url" "${tmp}/${binname}.tar.gz"; then
-		rm -rf "$tmp"
-		return 1
-	fi
-
-	if ! tar -xf "${tmp}/${binname}.tar.gz" -C "$tmp"; then
-		echo -e "${RED}[ERROR] Failed to extract ${binname} archive${RESET}"
-		rm -rf "$tmp"
-		return 1
-	fi
-
-	if [ ! -x "${tmp}/${pkg_dir}/${binname}" ]; then
-		echo -e "${RED}[ERROR] ${binname} binary not found at expected path${RESET}"
-		rm -rf "$tmp"
-		return 1
-	fi
-
-	if ! install_to_prefix "${DEFAULT_PATH}/bin" "cp-r" "${tmp}/${pkg_dir}/${binname}"; then
-		rm -rf "$tmp"
-		return 1
-	fi
-	rm -rf "$tmp"
-
-	export PATH="${DEFAULT_PATH}/bin:$PATH"
-	append_path_to_rc "${DEFAULT_PATH}/bin"
-	verify_installation "$friendly" "$binname"
-}
-
-install_fd() {
-	install_sharkdp_release "fd" "fd" "sharkdp/fd" "$DEFAULT_FD_VERSION"
-}
-
-install_bat() {
-	install_sharkdp_release "bat" "bat" "sharkdp/bat" "$DEFAULT_BAT_VERSION"
-}
-
-install_bat_extra() {
-	if ! create_installation_path "${DEFAULT_PATH}"; then
-		return 1
-	fi
-
-	local LATEST_VERSION=$(get_latest_github_release "eth-p/bat-extras" "$DEFAULT_BAT_EXTRAS_VERSION")
-
-	# First check if command exists
-	if ! command -v batgrep &>/dev/null; then
-		echo -e "${MAGENTA}[bat-extras]: Installing 'bat-extras' enhanced CLI tools${RESET}"
-	else
-		# Only check version if command exists
-		local CURRENT_VERSION=$(get_current_version "batgrep" "--version")
-		if [ -n "$CURRENT_VERSION" ]; then
-			version_compare "$CURRENT_VERSION" "$LATEST_VERSION"
-			local cmp_result=$?
-
-			if [ $cmp_result -eq 0 ]; then
-				echo -e "${BLUE}[bat-extras]: bat-extras is already up-to-date (v$CURRENT_VERSION)${RESET}"
-				return 0
-			elif [ $cmp_result -eq 1 ]; then
-				echo -e "${BLUE}[bat-extras]: bat-extras is newer than latest release (v$CURRENT_VERSION > v$LATEST_VERSION)${RESET}"
-				return 0
-			else
-				echo -e "${YELLOW}[bat-extras]: bat-extras is outdated (v$CURRENT_VERSION < v$LATEST_VERSION), updating...${RESET}"
-			fi
-		fi
-	fi
-
-	if ! command -v gawk &>/dev/null; then
-		if ! maybe_sudo "Install 'gawk' (required by bat-extras)" apt-get install -y gawk; then
-			echo -e "${YELLOW}[SKIP] Skipping bat-extras: 'gawk' is missing and sudo was declined${RESET}"
-			return 1
-		fi
-	fi
-
-	git clone https://github.com/eth-p/bat-extras.git bat-extras
-	cd bat-extras || return 1
-	git checkout "v${LATEST_VERSION}"
-
-	if [ -w "${DEFAULT_PATH}" ]; then
-		./build.sh --install --minify=none --prefix="${DEFAULT_PATH}"
-	else
-		maybe_sudo "Install bat-extras into '${DEFAULT_PATH}'" ./build.sh --install --minify=none --prefix="${DEFAULT_PATH}"
-	fi
-	cd ..
-	rm -rf bat-extras
-
-	verify_installation "bat-extras" "batgrep"
-}
-
 # Install the in-repo `clipboard-provider` shim into $DEFAULT_PATH/bin.
 # It bridges nvim's clipboard provider to tmux/desktop tools — see
 # nvim/lua/core/options.lua for the wiring. Idempotent: re-installing
@@ -1288,20 +1134,17 @@ install_nvim_config() {
 select_component() {
 	read -r choice
 	case $choice in
-	1) install_bat ;;
-	2) install_bat_extra ;;
-	3) install_clang_tools ;;
-	4) install_clipboard_provider ;;
-	5) install_debug_tools ;;
-	6) install_fd ;;
-	7) install_lazygit ;;
-	8) install_lua_ls ;;
-	9) install_nvim ;;
-	10) install_nvim_config ;;
-	11) install_python3_venv ;;
-	12) install_pyenv ;;
+	1) install_clang_tools ;;
+	2) install_clipboard_provider ;;
+	3) install_debug_tools ;;
+	4) install_lazygit ;;
+	5) install_lua_ls ;;
+	6) install_nvim ;;
+	7) install_nvim_config ;;
+	8) install_python3_venv ;;
+	9) install_pyenv ;;
 	*)
-		echo -e "${YELLOW}Invalid input. Please enter a number between 1 and 12.${RESET}"
+		echo -e "${YELLOW}Invalid input. Please enter a number between 1 and 9.${RESET}"
 		exit 1
 		;;
 	esac
@@ -1311,12 +1154,12 @@ install_essential() {
 	echo -e "${MAGENTA}[nvim]: Installing/updating essential packages${RESET}"
 
 	# List of essential packages to install/update.
-	# fd / bat are NOT installed via apt because Ubuntu 22.04 ships fd 8.3.1 /
-	# bat 0.19, which fail snacks.picker.explorer's >=8.4 check and miss
-	# features. They are installed from upstream releases via install_fd /
-	# install_bat instead.
+	# fd, bat and ripgrep are not installed here. The private extensions repo
+	# (extensions/install.sh install fd bat ripgrep) owns them and pins newer
+	# releases than apt: Ubuntu 22.04 ships fd 8.3.1 / bat 0.19, below the
+	# >=8.4 that snacks.picker.explorer checks for.
 	ESSENTIAL_PKGS=(ninja-build cmake unzip zip curl build-essential luarocks graphviz
-		lua5.3 liblua5.3-dev ripgrep global sqlite3 libsqlite3-dev
+		lua5.3 liblua5.3-dev global sqlite3 libsqlite3-dev
 		python3 python3-dev flake8 bc aria2)
 
 	if ! maybe_sudo "Install essential apt packages (${ESSENTIAL_PKGS[*]})" apt-get update; then
@@ -1600,7 +1443,7 @@ _tui_checklist() {
 	local title="$1"; shift
 	local backend; backend="$(_tui_backend)"
 	# whiptail/dialog return selected tags as a single line of quoted,
-	# space-separated values: "nvim" "fd" "bat". Callers downstream parse
+	# space-separated values: "nvim" "lazygit". Callers downstream parse
 	# one tag per line (matching the plain fallback below), so squeeze the
 	# output into that shape here rather than burdening every caller.
 	if [ "$backend" = "whiptail" ]; then
@@ -1666,7 +1509,7 @@ cmd_setup() {
 	local profile
 	profile="$(_tui_menu "Install profile" \
 		quick "Neovim + apt essentials + deploy config (recommended)" \
-		full  "Quick + fd/bat/lazygit/clang-tools/lua_ls/python-venv" \
+		full  "Quick + lazygit/clang-tools/lua_ls/python-venv" \
 		custom "Pick components manually" \
 		config-only "Just deploy config; skip all installs")" || {
 			echo "[abort]"; return 1
@@ -1749,12 +1592,9 @@ cmd_setup() {
 			# Checklist of optional components.
 			local picked
 			picked="$(_tui_checklist "Components to install" \
-				bat         "bat: syntax-highlighted cat replacement"   ON  \
-				bat_extras  "bat-extras: batgrep, batdiff, etc"         OFF \
 				clang       "clang-tools: clangd + clang-format"       ON  \
 				clipboard   "clipboard-provider for tmux/desktop"      ON  \
-				essential   "apt essentials: cmake, ripgrep, ninja..."  ON  \
-				fd          "fd: fast find alternative"                 ON  \
+				essential   "apt essentials: cmake, ninja..."  ON  \
 				lazygit     "lazygit: terminal git UI"                  ON  \
 				lua_ls      "lua-language-server for Neovim config"    ON  \
 				nvim        "Neovim binary (latest release)"           ON  \
@@ -1762,12 +1602,9 @@ cmd_setup() {
 				pyenv       "pyenv: Python version manager"            ON)"
 			while IFS= read -r tag; do
 				case "$tag" in
-					bat)        track_install "bat"                install_bat ;;
-					bat_extras) track_install "bat-extras"         install_bat_extra ;;
 					clang)      track_install "clang-tools"        install_clang_tools ;;
 					clipboard)  track_install "clipboard-provider" install_clipboard_provider ;;
 					essential)  track_install "essential"          install_essential ;;
-					fd)         track_install "fd"                 install_fd ;;
 					lazygit)    track_install "lazygit"            install_lazygit ;;
 					lua_ls)     track_install "lua_ls"             install_lua_ls ;;
 					nvim)       track_install "nvim"               install_nvim ;;
@@ -1837,13 +1674,10 @@ install_summary_print() {
 
 install_all() {
 	install_summary_reset
-	track_install "bat"                install_bat
-	track_install "bat-extras"         install_bat_extra
 	track_install "clang-tools"        install_clang_tools
 	track_install "clipboard-provider" install_clipboard_provider
 	track_install "debug-tools"        install_debug_tools
 	track_install "essential"          install_essential
-	track_install "fd"                 install_fd
 	track_install "lazygit"            install_lazygit
 	track_install "lua_ls"             install_lua_ls
 	track_install "nvim"               install_nvim
@@ -2056,17 +1890,15 @@ cmd_migrate() {
 	if [ "$MIGRATE_WITH_DEPS" = "1" ]; then
 		echo -e "${MAGENTA}[migrate]: Installing dependencies (--with-deps)${RESET}"
 		install_summary_reset
-		track_install "bat"                install_bat
 		track_install "clang-tools"        install_clang_tools
 		track_install "clipboard-provider" install_clipboard_provider
 		track_install "essential"          install_essential
-		track_install "fd"                 install_fd
 		track_install "lazygit"            install_lazygit
 		track_install "lua_ls"             install_lua_ls
 		track_install "nvim"               install_nvim
 		track_install "python3-venv"       install_python3_venv
 		track_install "pyenv"              install_pyenv
-		# bat-extras / debug-tools are heavy; opt-in only.
+		# debug-tools is heavy; opt-in only.
 		install_summary_print
 	fi
 

@@ -60,7 +60,7 @@ Run `./script/requirements.sh help` for the full list. The operations:
 | `setup`     | Guided TUI: pick a profile + XDG layout, then install (default when no operation is given). |
 | `all`       | Install every packaged tool, then deploy the config. |
 | `basic`     | Install Neovim + the apt-level essentials, then deploy the config. |
-| `component` | Menu to install just one component (bat, clang-tools, fd, lazygit, lua_ls, …). |
+| `component` | Menu to install just one component (clang-tools, lazygit, lua_ls, …). |
 | `migrate`   | Deploy this repo's config to `$XDG_CONFIG_HOME/nvim` (offline; never clones a remote). |
 | `sync`      | Refresh the pinned `DEFAULT_*_VERSION` values in the script from upstream. |
 | `help`      | Show usage. |
