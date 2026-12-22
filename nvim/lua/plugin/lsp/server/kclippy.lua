@@ -34,7 +34,7 @@ end
 local function find_kclippy_dir(bufnr)
 	local path = vim.api.nvim_buf_get_name(bufnr or 0)
 	if path == "" then
-		path = vim.loop.cwd()
+		path = vim.uv.cwd()
 	end
 	local start = vim.fs.dirname(path)
 
@@ -42,7 +42,7 @@ local function find_kclippy_dir(bufnr)
 	local marker = vim.fs.find("kclippy.py", {
 		upward = true,
 		path = start,
-		stop = vim.loop.os_homedir(),
+		stop = vim.uv.os_homedir(),
 	})[1]
 	if marker then
 		local hit = _valid(vim.fs.dirname(marker))
@@ -56,7 +56,7 @@ local function find_kclippy_dir(bufnr)
 	local root_marker = vim.fs.find({ "camera_modules.bzl", ".git" }, {
 		upward = true,
 		path = start,
-		stop = vim.loop.os_homedir(),
+		stop = vim.uv.os_homedir(),
 	})[1]
 	if root_marker then
 		local root = vim.fs.dirname(root_marker)

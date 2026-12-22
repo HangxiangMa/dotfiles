@@ -30,7 +30,7 @@ return {
 		vim.api.nvim_create_autocmd("CursorMoved", {
 			group = vim.api.nvim_create_augroup("beacon_throttle", { clear = true }),
 			callback = function()
-				local now = vim.loop.hrtime() / 1e6
+				local now = vim.uv.hrtime() / 1e6
 				table.insert(jump_times, now)
 				if #jump_times > 3 then
 					table.remove(jump_times, 1)
