@@ -9,6 +9,10 @@ function Crisp.prequire(module)
 	if ok then
 		return result
 	else
+		vim.notify(
+			string.format("crisp.prequire: failed to load %s: %s", module, tostring(result)),
+			vim.log.levels.DEBUG
+		)
 		return nil
 	end
 end
