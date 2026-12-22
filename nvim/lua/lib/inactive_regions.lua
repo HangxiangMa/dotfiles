@@ -12,8 +12,6 @@ local InactiveRegions = {}
 ---@field precompute_theme boolean Whether to precompute theme color blends
 ---@field performance_monitoring boolean Enable performance metrics collection
 ---@field debug boolean Enable debug logging and commands
----@field live_typing boolean Enable live typing blending for inactive regions
----@field typing_debounce_ms integer Debounce delay for live typing updates
 ---@field word_boundary_update boolean Enable word boundary detection and treesitter analysis
 ---@field immediate_char_highlight boolean Highlight characters as they're typed
 ---@field boundary_chars string Characters that are considered word boundaries
@@ -25,8 +23,6 @@ local default_config = {
 	precompute_theme = true,
 	performance_monitoring = false,
 	debug = false,
-	live_typing = false, -- poc, not relablie, bugs expected.
-	typing_debounce_ms = 0,
 	word_boundary_update = true,
 	immediate_char_highlight = true,
 	boundary_chars = " \t\n",
@@ -42,7 +38,6 @@ local default_config = {
 ---@field active_coroutines table<string, thread> Running processing coroutines
 ---@field performance_metrics InactiveRegionsMetrics Performance data
 ---@field theme_signature string Current theme identifier for cache invalidation
----@field live_typing_state InactiveRegionsLiveTypingState Live typing state
 local InactiveRegionsState = {}
 
 ---@class InactiveRegionsMetrics
@@ -238,12 +233,6 @@ function H.create_initial_state()
 			last_update_time_ms = 0,
 		},
 		theme_signature = "",
-		live_typing_state = {
-			typing_timers = {},
-			cursor_in_inactive = {},
-			last_typed_pos = {},
-			temp_highlights = {},
-		},
 	}
 end
 
@@ -261,7 +250,7 @@ end
 ---@param _ any Context (unused)
 ---@param _ any Config (unused)
 function H.handle_inactive_regions_request(_, message, _, _)
-	local start_time = vim.loop.hrtime()
+	local start_time = vim.uv.hrtime()
 	local uri = message.textDocument.uri
 	local filename = vim.uri_to_fname(uri)
 	local regions = message.regions or {}
@@ -502,7 +491,7 @@ function H.setup_viewport_scroll_handler(bufnr, filename)
 
 				vim.api.nvim_buf_clear_namespace(bufnr, InactiveRegions.ns, render_top, render_bot + 1)
 
-				local start_time = vim.loop.hrtime()
+				local start_time = vim.uv.hrtime()
 				state.active_coroutines[filename] = nil
 				local co = coroutine.create(function()
 					return H.process_regions_coroutine(bufnr, filename, regions, start_time, render_top, render_bot)
@@ -617,7 +606,7 @@ function H.process_regions_coroutine(bufnr, filename, regions, start_time, rende
 	metrics.total_regions_processed = metrics.total_regions_processed + #regions
 	metrics.total_highlights_applied = metrics.total_highlights_applied + total_highlights
 
-	local end_time = vim.loop.hrtime()
+	local end_time = vim.uv.hrtime()
 	local processing_time_ms = (end_time - start_time) / 1000000
 
 	if metrics.avg_processing_time_ms == 0 then
@@ -919,22 +908,6 @@ function H.setup_autocommands()
 			end
 		end,
 	})
-
-	if InactiveRegions.config.live_typing then
-		local live_typing = require("lib.inactive_regions.live_typing")
-		live_typing.attach({
-			config = InactiveRegions.config,
-			state = InactiveRegions._state,
-			ns = InactiveRegions.ns,
-			log = H.log,
-			get_or_create_inactive_highlight = H.get_or_create_inactive_highlight,
-			get_blended_color = H.get_blended_color,
-			get_background_color = H.get_background_color,
-			get_highlight_color = H.get_highlight_color,
-		})
-		live_typing.setup_autocmds(augroup)
-		H._live_typing = live_typing
-	end
 end
 
 ---Create default highlight groups
@@ -1033,30 +1006,6 @@ function H.setup_debug_commands()
 				local is_boundary = InactiveRegions.config.boundary_chars:find(char, 1, true) ~= nil
 				print(string.format("Character at cursor: '%s'", char))
 				print(string.format("Is word boundary: %s", tostring(is_boundary)))
-
-				local lt = H._live_typing
-				if not lt then
-					print("Live typing module not loaded (config.live_typing = false)")
-					return
-				end
-				local word, start_col, end_col = lt.extract_word_before_cursor(bufnr, row, col)
-				if word then
-					print(string.format("Word before cursor: '%s' at (%d-%d)", word, start_col, end_col))
-
-					local captures = vim.treesitter.get_captures_at_pos(bufnr, row, start_col)
-					if #captures > 0 then
-						for _, capture in ipairs(captures) do
-							if capture.capture then
-								print(string.format("Word treesitter capture: @%s", capture.capture))
-								break
-							end
-						end
-					else
-						print("No treesitter captures for word")
-					end
-				else
-					print("No word found before cursor")
-				end
 			end
 		else
 			print("At beginning of line")
