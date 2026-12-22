@@ -56,7 +56,7 @@ end
 return {
 	{
 		"williamboman/mason.nvim",
-		cmd = "Mason",
+		cmd = { "Mason", "MasonInstall", "MasonUpdate", "MasonLog" },
 		event = "VeryLazy",
 		opts = {
 			ui = {
@@ -74,9 +74,9 @@ return {
 			local mr = require("mason-registry")
 			mr:on("package:install:success", function()
 				vim.defer_fn(function()
-					require("lazy.core.handler.event").trigger({
-						event = "FileType",
-						buf = vim.api.nvim_get_current_buf(),
+					vim.api.nvim_exec_autocmds("FileType", {
+						buffer = vim.api.nvim_get_current_buf(),
+						modeline = false,
 					})
 				end, 100)
 			end)
@@ -166,8 +166,8 @@ return {
 			}
 			vim.lsp.config("*", { capabilities = capabilities })
 
-			-- LspAttach: shared per-buffer behaviour (codelens refresh, document
-			-- highlight, formatting opt-out for noisy servers).
+			-- LspAttach: shared per-buffer behaviour (codelens refresh,
+			-- formatting opt-out for noisy servers). Document highlight is handled by snacks `words`.
 			vim.api.nvim_create_autocmd("LspAttach", {
 				group = vim.api.nvim_create_augroup("user_lsp_attach", { clear = true }),
 				callback = function(ev)
@@ -178,21 +178,6 @@ return {
 
 					if client.name == "tsserver" or client.name == "rust_analyzer" then
 						client.server_capabilities.documentFormattingProvider = false
-					end
-
-					if client.server_capabilities.documentHighlightProvider then
-						local hl_group =
-							vim.api.nvim_create_augroup("user_lsp_doc_highlight_" .. ev.buf, { clear = true })
-						vim.api.nvim_create_autocmd("CursorHold", {
-							group = hl_group,
-							buffer = ev.buf,
-							callback = vim.lsp.buf.document_highlight,
-						})
-						vim.api.nvim_create_autocmd("CursorMoved", {
-							group = hl_group,
-							buffer = ev.buf,
-							callback = vim.lsp.buf.clear_references,
-						})
 					end
 
 					local ok, supported = pcall(client.supports_method, client, "textDocument/codeLens")
