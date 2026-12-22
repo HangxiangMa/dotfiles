@@ -68,8 +68,8 @@ end
 -- status bar
 return {
 	"nvim-lualine/lualine.nvim",
-	lazy = false,
-	dependencies = { "nvim-tree/nvim-web-devicons", lazy = false },
+	event = "VeryLazy",
+	dependencies = { "nvim-tree/nvim-web-devicons" },
 	init = function()
 		vim.g.lualine_laststatus = vim.o.laststatus
 		if vim.fn.argc(-1) > 0 then
@@ -81,6 +81,8 @@ return {
 		end
 	end,
 	config = function()
+		-- init set laststatus=0 on the starter page; restore it now that lualine is up
+		vim.o.laststatus = vim.g.lualine_laststatus
 		-- local navic = require("nvim-navic")
 		local config = {
 			options = {
