@@ -3,10 +3,26 @@ return {
 		--- https://www.lazyvim.org/extras/editor/fzf
 		"ibhagwan/fzf-lua",
 		cmd = "FzfLua",
+		keys = {
+			{
+				"<leader>fo",
+				function()
+					require("fzf-lua").oldfiles({ include_current_session = true })
+				end,
+				desc = "Recent Files (oldfiles)",
+			},
+			{
+				"<leader>fO",
+				function()
+					require("fzf-lua").oldfiles({ cwd_only = true, include_current_session = true })
+				end,
+				desc = "Recent Files (CWD)",
+			},
+		},
 		dependencies = {
 			-- we need to ensure the fzf has been installed
 			{ "junegunn/fzf", name = "fzf", build = "./install --bin" },
-			{ "nvim-tree/nvim-web-devicons", lazy = false },
+			"nvim-tree/nvim-web-devicons",
 		},
 		-- fzf is installed under lazy's plugin dir; prepend its bin/ to $PATH
 		-- so fzf-lua (and :checkhealth) can find the binary without relying on

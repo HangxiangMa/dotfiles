@@ -17,8 +17,7 @@ return {
 	},
 	dependencies = {
 		"nvim-lua/plenary.nvim", -- Required
-		"ibhagwan/fzf-lua", -- Optional: fzf-lua picker
-		"folke/snacks.nvim", -- Active picker (see opts.picker below)
+		"ibhagwan/fzf-lua", -- Active picker (see picker below)
 	},
 	config = function()
 		require("marker-groups").setup({
@@ -48,7 +47,7 @@ return {
 			},
 			-- Default picker is 'vim' (built-in vim.ui)
 			-- Accepted values: 'vim' | 'snacks' | 'fzf-lua' | 'mini.pick' | 'telescope'
-			picker = "snacks",
+			picker = "fzf-lua",
 		})
 	end,
 }

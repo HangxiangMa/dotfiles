@@ -7,7 +7,7 @@ return {
 	end,
 	dependencies = {
 		"echasnovski/mini.icons",
-		{ "nvim-tree/nvim-web-devicons", lazy = false },
+		"nvim-tree/nvim-web-devicons",
 	},
 	config = function()
 		local which_key = require("which-key")
@@ -123,17 +123,6 @@ return {
 			{ "gL", "<cmd>LspUI call_hierarchy outgoing_calls<cr>", desc = "Outgoing Calls" },
 			{ "gs", "<cmd>LspUI history<cr>", desc = "Jump History Viewer" },
 
-			-- original
-			-- { "gd", "<cmd>lua vim.lsp.buf.definition()<cr>", desc = "Goto Definition" },
-			-- { "gD", "<cmd>lua vim.lsp.buf.declaration()<cr>", desc = "Goto Declaration" },
-			-- { "gt", "<cmd>lua vim.lsp.buf.type_definition()<cr>", desc = "Goto Type Declaration" },
-			-- { "gO", "<cmd>lua vim.lsp.buf.document_symbol()<cr>", desc = "Goto Document Symbol" },
-			-- { "gh", "<cmd>lua vim.lsp.buf.hover()<cr>", desc = "Show Hint" },
-			-- { "gH", "<cmd>lua vim.lsp.buf.signature_help()<cr>", desc = "Show Signature" },
-			-- { "gi", "<cmd>lua vim.lsp.buf.implementation()<cr>", desc = "Show Implementation" },
-			-- { "gF", "<cmd>lua vim.lsp.buf.references()<cr>", desc = "Show References" },
-			-- { "ga", "<cmd>lua vim.lsp.buf.code_action()<cr>", desc = "LSP Code Action" },
-			-- { "gr", "<cmd>lua vim.lsp.buf.rename()<cr>", desc = "Rename" },
 			{ "gR", desc = "IncRename" },
 			{ "g]", desc = "Goto Tag" },
 			{ "gf", desc = "Goto File" },
@@ -172,9 +161,8 @@ return {
 				"<cmd>lua require('fzf-lua').files({ cwd = vim.fn.expand('%:p:h') })<cr>",
 				desc = "Find Files(Buffer Dir)",
 			},
-			{ "<leader>fr", "<cmd>FzfLua oldfiles<cr>", desc = "Open Recent Files" },
-			{ "<leader>fo", desc = "Smart Open (frecency)" },
-			{ "<leader>fO", desc = "Smart Open (CWD)" },
+			{ "<leader>fo", desc = "Recent Files (oldfiles)" },
+			{ "<leader>fO", desc = "Recent Files (CWD)" },
 			{ "<leader>fm", desc = "Format File" },
 			{ "<leader>fh", "<cmd>FzfLua helptags<cr>", desc = "Help Tags" },
 			{ "<leader>fH", "<cmd>FzfLua highlights<cr>", desc = "Highlights" },
@@ -309,11 +297,14 @@ return {
 			{ "<leader>aE", "<cmd>Noice errors<cr>", desc = "Noice Errors" },
 			{ "<leader>aD", "<cmd>Noice dismiss<cr>", desc = "Noice Dismiss" },
 
-			-- Dap (nvim-dap is currently disabled; keys are registered by the plugin
-			-- itself via its `keys` spec when re-enabled. No declarations here.)
+			-- Dap: the nvim-dap specs are parked in disabled/debug/; move the file
+			-- back to lua/plugin/debug/ and re-add `{ import = "plugin.debug" }` to
+			-- lua/plugin/init.lua. Keys are registered by the
+			-- plugin itself via its `keys` spec. No declarations here.
 
-			-- Neotest is currently disabled; keys are registered by the plugin's own
-			-- spec when re-enabled. No declarations here.
+			-- Neotest: the spec is parked in disabled/debug/; move the file back to
+			-- lua/plugin/debug/ (import line in lua/plugin/init.lua as above). Keys are registered by the plugin's
+			-- own spec. No declarations here.
 
 			-- Toggle (Snacks.toggle): UI/option switches. Keymaps themselves are
 			-- created by Snacks.toggle:map() in snacks.lua; these are descriptions.

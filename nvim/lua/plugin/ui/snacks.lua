@@ -2,24 +2,6 @@ return {
 	"folke/snacks.nvim",
 	priority = 1000,
 	lazy = false,
-	init = function()
-		vim.filetype.add({
-			pattern = {
-				[".*"] = {
-					function(path, buf)
-						if not buf or vim.bo[buf].filetype == "bigfile" then
-							return
-						end
-						local line_count = vim.api.nvim_buf_line_count(buf)
-						if line_count > 2048 then
-							return "bigfile"
-						end
-					end,
-					{ priority = -math.huge },
-				},
-			},
-		})
-	end,
 	---@type snacks.Config
 	opts = {
 		-- your configuration comes here
@@ -59,7 +41,7 @@ return {
 		-- Enabling snacks.notifier here was redundant (noice loads on VeryLazy,
 		-- i.e. last, so it always won the vim.notify override anyway).
 		notifier = { enabled = false },
-		picker = { enabled = true }, -- powers Snacks.picker.smart (frecency) + explorer
+		picker = { enabled = false }, -- fzf-lua is the main picker (see plugin/finder/fzf-lua.lua)
 		quickfile = { enabled = true },
 		scope = { enabled = true }, -- indent-based scope textobjects + edge jumps (see keys)
 		scroll = { enabled = false },
@@ -67,20 +49,6 @@ return {
 		words = { enabled = true },
 	},
 	keys = {
-		{
-			"<leader>fo",
-			function()
-				require("snacks").picker.smart()
-			end,
-			desc = "Smart Open (frecency)",
-		},
-		{
-			"<leader>fO",
-			function()
-				require("snacks").picker.smart({ cwd = vim.fn.getcwd() })
-			end,
-			desc = "Smart Open (CWD)",
-		},
 		-- Lazygit (replaces lazygit.nvim + toggleterm's lazygit term)
 		{
 			"<leader>gg",
