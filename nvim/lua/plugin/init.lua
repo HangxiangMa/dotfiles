@@ -1,5 +1,4 @@
 return {
-	{ import = "plugin.debug" },
 	{ import = "plugin.editor" },
 	{ import = "plugin.finder" },
 	{ import = "plugin.git" },
