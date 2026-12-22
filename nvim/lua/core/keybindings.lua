@@ -9,17 +9,12 @@ local opts = { noremap = true, silent = true }
 -- <A-?> means 'alt + ?'
 -- ---------------------------------------
 
-keymap.set("i", "<C-[>", "<ESC>", opts)
-keymap.set("n", "<leader>q", ":q!<CR>", opts)
-keymap.set("n", "<leader>Q", ":qa!<CR>", opts)
+keymap.set("n", "<leader>q", ":q<CR>", opts)
+keymap.set("n", "<leader>Q", ":qa<CR>", opts)
 
 -- visual line
 -- no highlight
 keymap.set("n", "<leader>nh", ":nohl<CR>", opts)
-
--- split windows vertically or horizontally
--- keymap.set("n", "<leader>sv", ":vsp<CR>", opts)
--- keymap.set("n", "<leader>sh", ":sp<CR>", opts)
 
 -- close current window <C-w>c
 -- close other window <C-w>o
@@ -37,18 +32,3 @@ keymap.set("v", "K", ":move '<-2<CR>gv-gv", opts)
 -- keys also resize/navigate across tmux panes, not just nvim splits.
 
 -- equivalent scale: <C-w>=
-
--- close all floating windows
---[[ keymap.set("n", "<esc>", function()
-	-- local closed_windows = {}
-	for _, win in ipairs(vim.api.nvim_list_wins()) do
-        if vim.api.nvim_win_is_valid(win) then
-            local config = vim.api.nvim_win_get_config(win)
-            if config.relative ~= "" then -- is_floating_window?
-                vim.api.nvim_win_close(win, false) -- do not force
-                -- table.insert(closed_windows, win)
-            end
-        end
-	end
-	-- print(string.format("Closed %d windows: %s", #closed_windows, vim.inspect(closed_windows)))
-end) ]]

@@ -26,6 +26,7 @@ end
 
 -- Later, or in another file, when you create keymaps for LSP
 vim.api.nvim_create_autocmd("LspAttach", {
+	group = vim.api.nvim_create_augroup("lsp_attach_keymaps", { clear = true }),
 	callback = function(ev)
 		local keymap_opts = { remap = false, silent = true, buffer = ev.buf }
 		vim.keymap.set("n", "<Leader><esc>", function()
@@ -34,21 +35,11 @@ vim.api.nvim_create_autocmd("LspAttach", {
 	end,
 })
 
--- Alternative to gutentags is to rebuild DB using :Cscope db build or <prefix>b.
-
--- local group = vim.api.nvim_create_augroup("CscopeBuild", { clear = true })
--- vim.api.nvim_create_autocmd("BufWritePost", {
--- 	pattern = { "*.c", "*.h" },
--- 	callback = function()
--- 		vim.cmd("Cscope db build")
--- 	end,
--- 	group = group,
--- })
-
 -- https://github.com/smzm/MyDotFiles/blob/master/.config/nvim/
 
 -- Check for spelling in text filetypes
 vim.api.nvim_create_autocmd("FileType", {
+	group = vim.api.nvim_create_augroup("spell_text_filetypes", { clear = true }),
 	pattern = { "gitcommit", "markdown" },
 	callback = function()
 		vim.opt_local.spell = true
@@ -97,6 +88,7 @@ vim.api.nvim_create_autocmd("BufLeave", {
 -- of what you see and pasting elsewhere looks empty. Disable conceal in
 -- these buffers so yanked text matches the rendered output.
 vim.api.nvim_create_autocmd("FileType", {
+	group = vim.api.nvim_create_augroup("checkhealth_conceal", { clear = true }),
 	pattern = "checkhealth",
 	callback = function()
 		vim.opt_local.conceallevel = 0
