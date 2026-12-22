@@ -19,9 +19,9 @@
 --     g.cpp_simple_highlight        (default: 0)
 --
 -- Installation:
---   require("c").setup()
+--   require("syntax.c").setup()
 -- or in after/syntax/c.lua / cpp.lua:
---   require("c").apply(0)
+--   require("syntax.c").apply(0)
 
 local M = {}
 
