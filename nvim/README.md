@@ -133,21 +133,24 @@ nvim/
 │       │                   pairs, comments, folds, todo/whitespace, doge, etc.
 │       ├── finder/         Pickers and file/buffer browsers: fzf-lua,
 │       │                   nvim-tree, arena.
-│       ├── lsp/            LSP core (mason, lspconfig, cmp, lint, format,
-│       │                   signature, inlay hints) plus per-server configs
+│       ├── lsp/            LSP core (mason, lspconfig, blink.cmp, lint,
+│       │                   format, signature, built-in inlay hints) plus per-server configs
 │       │                   under `lsp/server/`.
 │       ├── treesitter/     nvim-treesitter and treesitter-context.
-│       ├── lang/           Language-specific tooling: rust, python, markdown, leetcode.
-│       ├── debug/          DAP and neotest.
+│       ├── lang/           Language-specific tooling: rust, python, markdown.
 │       ├── git/            gitsigns, diffview, git-conflict, commit-lens.
-│       ├── theme/          Colorschemes (one is enabled, others kept disabled).
+│       ├── theme/          Colorschemes (onedark is enabled, plus a transparent overlay).
 │       └── tools/          Standalone utilities: toggleterm, cscope,
-│                           icon-picker, hardtime, vim-slime, codecompanion
+│                           icon-picker, vim-slime, codecompanion
 │                           (AI chat/actions, wired to internal gateways via
 │                           env vars — see plugin/tools/codecompanion.lua).
 ├── plugins/                Repo-local (vendored) plugins loaded as lazy `dir` specs.
 │   ├── commit-lens/        Blame-highlight lines belonging to chosen commits (+ tests).
 │   └── virtcolumn/         Vendored virtcolumn.nvim with formatter-config column detection.
+├── disabled/               Parked plugin specs that lazy does not import. To re-enable:
+│                           move the file back into lua/plugin/<group>/ and make sure
+│                           lua/plugin/init.lua has an `{ import = "plugin.<group>" }`
+│                           line for that group (the debug group's line was removed).
 ├── after/ftplugin/         Per-filetype tweaks loaded after default ftplugins.
 ├── assets/                 Screenshots used by this README.
 └── script/                 Install / requirements / clipboard helper scripts.
