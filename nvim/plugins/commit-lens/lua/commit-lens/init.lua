@@ -398,15 +398,38 @@ end
 -- when you edit before the next blame lands).
 local function apply_hits(bufnr, hits)
 	vim.api.nvim_buf_clear_namespace(bufnr, M.ns, 0, -1)
+	local line_count = vim.api.nvim_buf_line_count(bufnr)
 	for _, lnum in ipairs(hits) do
 		-- lnum is 1-based; extmark row is 0-based.
-		pcall(vim.api.nvim_buf_set_extmark, bufnr, M.ns, lnum - 1, 0, {
+		local row = lnum - 1
+		local opts = {
 			sign_text = M.config.sign_text,
 			sign_hl_group = "CommitLensSign",
 			number_hl_group = "CommitLensNr",
-			line_hl_group = "CommitLensLine",
+			-- Whole-line tint as a *range* hl_group (hl_eol), not line_hl_group:
+			-- Neovim paints a line_hl_group bg over any hl_group bg regardless of
+			-- priority, which hid fzf-lua's search match on marked lines. A range
+			-- hl_group lets a higher-priority match win per attribute.
+			hl_group = "CommitLensLine",
+			hl_eol = true,
 			priority = M.config.priority,
-		})
+		}
+		if row + 1 < line_count then
+			opts.end_row, opts.end_col = row + 1, 0
+		else
+			-- Last buffer line: a range cannot run past the buffer, so end at its text.
+			local text = vim.api.nvim_buf_get_lines(bufnr, row, row + 1, false)[1] or ""
+			if #text == 0 then
+				-- An empty last line gives a zero-width range that paints nothing. It
+				-- has no text for a search match to land on, so the line tint is safe.
+				opts.hl_group, opts.hl_eol = nil, nil
+				opts.line_hl_group = "CommitLensLine"
+				opts.end_row, opts.end_col = nil, nil
+			else
+				opts.end_row, opts.end_col = row, #text
+			end
+		end
+		pcall(vim.api.nvim_buf_set_extmark, bufnr, M.ns, row, 0, opts)
 	end
 	fire_minimap_update(bufnr)
 end
