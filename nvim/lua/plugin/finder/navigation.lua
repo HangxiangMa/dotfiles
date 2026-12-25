@@ -109,7 +109,8 @@ return {
 				-- Git status starts another scan over the same huge tree. Disable it
 				-- for this nvim session; normal projects keep the default behavior.
 				git = {
-					enable = not large_source_tree,
+					-- enable = not large_source_tree,
+					enable = true,
 				},
 				view = {
 					width = 40,
@@ -144,7 +145,10 @@ return {
 						"Cut",
 					},
 				},
-				filters = { dotfiles = true },
+				filters = {
+					git_ignored = true,
+					dotfiles = true,
+				},
 			})
 
 			local api = require("nvim-tree.api")
